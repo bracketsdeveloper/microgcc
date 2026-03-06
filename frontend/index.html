@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataLens — AI-Powered CSV Analyst</title>
+  <meta name="description" content="Upload any CSV, get instant AI-generated insights. DataLens turns your data into answers using LLM-powered pandas analysis." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── Header ──────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <rect width="32" height="32" rx="8" fill="url(#grad-logo)"/>
+          <path d="M8 22L13 14l4 6 3-4 4 6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="23" cy="10" r="2.5" fill="white" opacity=".9"/>
+          <defs>
+            <linearGradient id="grad-logo" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#6366f1"/>
+              <stop offset="1" stop-color="#8b5cf6"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <span>DataLens</span>
+      </div>
+      <nav class="header-nav">
+        <a href="#upload-section">Upload</a>
+        <a href="#schema-section">Schema</a>
+        <a href="#query-section">Ask AI</a>
+      </nav>
+      <div class="header-badge" id="sessionBadge" style="display:none;">
+        <span class="badge-dot"></span>
+        <span id="sessionBadgeText">Session Active</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Hero ────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+      <div class="hero-tag">AI × pandas × FastAPI</div>
+      <h1 class="hero-title">Ask Anything About<br/><span class="gradient-text">Your CSV Data</span></h1>
+      <p class="hero-subtitle">
+        Upload a CSV file, get instant schema metadata,
+        then ask questions in plain English — answered by LLM-generated pandas code, executed safely on your data.
+      </p>
+      <div class="hero-chips">
+        <div class="chip">📊 Auto Schema Detection</div>
+        <div class="chip">🤖 LLM Code Generation</div>
+        <div class="chip">🛡️ Safe Sandboxed Execution</div>
+        <div class="chip">☁️ S3-Ready</div>
+      </div>
+    </div>
+  </section>
+
+  <main class="main">
+
+    <!-- ── Step 1: Upload ──────────────────────────────────── -->
+    <section id="upload-section" class="card section-card">
+      <div class="section-header">
+        <div class="step-number">1</div>
+        <div>
+          <h2 class="section-title">Upload CSV</h2>
+          <p class="section-desc">Drag & drop or click to browse. Max 50 MB.</p>
+        </div>
+      </div>
+
+      <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload CSV file">
+        <div class="dropzone-inner" id="dropzoneInner">
+          <div class="dropzone-icon">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+              <circle cx="24" cy="24" r="24" fill="rgba(99,102,241,.12)"/>
+              <path d="M24 31V17M24 17l-5 5M24 17l5 5" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M15 35h18" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <p class="dropzone-title">Drop your CSV file here</p>
+          <p class="dropzone-sub">or <span class="link-text">browse file</span></p>
+          <p class="dropzone-hint">Supported: .csv · Max 50 MB</p>
+        </div>
+        <input type="file" id="fileInput" accept=".csv,text/csv" style="display:none;" />
+      </div>
+
+      <div id="filePreview" class="file-preview" style="display:none;">
+        <div class="file-info">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="3" y="2" width="14" height="16" rx="2" stroke="#6366f1" stroke-width="1.5"/>
+            <path d="M7 7h6M7 10h6M7 13h4" stroke="#6366f1" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span id="fileName"></span>
+          <span id="fileSize" class="file-size-badge"></span>
+        </div>
+        <button class="btn-ghost btn-sm" id="clearFileBtn">✕ Clear</button>
+      </div>
+
+      <button class="btn-primary" id="uploadBtn" disabled>
+        <span id="uploadBtnText">Upload & Analyse</span>
+        <svg id="uploadSpinner" class="spinner" width="18" height="18" viewBox="0 0 24 24" style="display:none;">
+          <circle cx="12" cy="12" r="10" stroke="white" stroke-width="3" fill="none" stroke-dasharray="60" stroke-dashoffset="20"/>
+        </svg>
+      </button>
+
+      <div id="uploadError" class="alert alert-error" style="display:none;"></div>
+    </section>
+
+    <!-- ── Step 2: Schema / Metadata ──────────────────────── -->
+    <section id="schema-section" class="card section-card" style="display:none;">
+      <div class="section-header">
+        <div class="step-number">2</div>
+        <div>
+          <h2 class="section-title">DataFrame Schema</h2>
+          <p class="section-desc" id="schemaDesc">Auto-generated metadata from your CSV.</p>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="schema-table-wrap">
+        <table class="schema-table" id="schemaTable">
+          <thead>
+            <tr>
+              <th>Column</th>
+              <th>Type</th>
+              <th>Nulls</th>
+              <th>Unique</th>
+              <th>Mean / Top Values</th>
+              <th>Min</th>
+              <th>Max</th>
+              <th>Sum</th>
+            </tr>
+          </thead>
+          <tbody id="schemaTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── Step 3: Ask AI ──────────────────────────────────── -->
+    <section id="query-section" class="card section-card" style="display:none;">
+      <div class="section-header">
+        <div class="step-number">3</div>
+        <div>
+          <h2 class="section-title">Ask the AI</h2>
+          <p class="section-desc">Ask any question about your data in plain English.</p>
+        </div>
+      </div>
+
+      <div class="example-questions" id="exampleQuestions"></div>
+
+      <div class="query-input-wrap">
+        <textarea
+          id="questionInput"
+          class="query-textarea"
+          placeholder="e.g. What is the average revenue by region?"
+          rows="3"
+        ></textarea>
+        <button class="btn-primary" id="queryBtn">
+          <span id="queryBtnText">Generate & Run</span>
+          <svg id="querySpinner" class="spinner" width="18" height="18" viewBox="0 0 24 24" style="display:none;">
+            <circle cx="12" cy="12" r="10" stroke="white" stroke-width="3" fill="none" stroke-dasharray="60" stroke-dashoffset="20"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="queryError" class="alert alert-error" style="display:none;"></div>
+
+      <!-- Result panel -->
+      <div id="resultPanel" style="display:none;">
+        <div class="result-tabs">
+          <button class="tab-btn active" id="tabResult" data-tab="result">Result</button>
+          <button class="tab-btn" id="tabCode" data-tab="code">Generated Code</button>
+        </div>
+
+        <div id="tabResultPanel" class="tab-panel">
+          <div id="resultContent"></div>
+        </div>
+
+        <div id="tabCodePanel" class="tab-panel" style="display:none;">
+          <pre class="code-block" id="codeBlock"></pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p>DataLens — LLM-powered CSV analysis · Built with FastAPI + pandas + OpenAI</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
